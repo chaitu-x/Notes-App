@@ -5,6 +5,11 @@ from fastapi import HTTPException
 
 # POST
 def create_note(body:NoteSchema, db:Session):
+    title_empty = not body.title or not body.title.strip()
+    content_empty = not body.content or not body.content.strip()
+    if title_empty and content_empty:
+        raise HTTPException(status_code=400, detail="Note must have at least a title or content.")
+    
     data = body.model_dump(exclude_unset=True)
     new_note = NoteModel(**data)
 
@@ -23,7 +28,7 @@ def get_notes(db:Session):
 def get_one_note(note_id:int, db:Session):
     one_note = db.get(NoteModel, note_id)
     if not one_note:
-        raise  HTTPException(404, detail="Note Id is Incorrect.")
+        raise  HTTPException(status_code=404, detail="Note Id is Incorrect.")
     
     return one_note
 
@@ -31,11 +36,16 @@ def get_one_note(note_id:int, db:Session):
 def update_note(body:NoteSchema, note_id:int, db:Session):
     one_note = db.get(NoteModel, note_id)
     if not one_note:
-            raise  HTTPException(404, detail="Note Id is Incorrect.")
+            raise  HTTPException(status_code=404, detail="Note Id is Incorrect.")
 
     update_data = body.model_dump(exclude_unset=True)
     for field, value in update_data.items():
          setattr(one_note, field, value)
+
+    title_empty = not one_note.title or not one_note.title.strip()
+    content_empty = not one_note.content or not one_note.content.strip()
+    if title_empty and content_empty:
+        raise HTTPException(status_code=400, detail="Note must have at least a title or content.")
 
 
     db.commit()
@@ -47,7 +57,7 @@ def update_note(body:NoteSchema, note_id:int, db:Session):
 def delete_note(note_id:int, db:Session):
      one_note = db.get(NoteModel, note_id)
      if not one_note:
-          raise HTTPException(404, detail="Note Id is Incorrect.")
+          raise HTTPException(status_code=404, detail="Note Id is Incorrect.")
 
      db.delete(one_note)
      db.commit()
